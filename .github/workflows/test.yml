@@ -1,0 +1,24 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux-mock-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install zsh
+        run: sudo apt-get update && sudo apt-get install -y zsh
+      - name: Run mock tests
+        run: zsh tests/run_tests.zsh
+
+  macos-compile-vision-helper:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Vision helper
+        run: swiftc -O vision_aesthetics.swift -o /tmp/vision_aesthetics
+      - name: Check helper CLI
+        run: /tmp/vision_aesthetics --help
