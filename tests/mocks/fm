@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Fake Foundation Models CLI for Linux tests. Not a real model.
+set -euo pipefail
+
+log_invocation() {
+  if [[ -n "${FM_MOCK_LOG:-}" ]]; then
+    printf '%s\n' "$*" >> "$FM_MOCK_LOG"
+  fi
+}
+
+log_invocation "$@"
+
+if [[ "${1:-}" == "models" || "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+  if [[ "${FM_MOCK_UNAVAILABLE:-}" == "1" ]]; then
+    echo "fm mock: models unavailable" >&2
+    exit 1
+  fi
+  echo "system"
+  exit 0
+fi
+
+if [[ "${1:-}" != "respond" ]]; then
+  echo "fm mock: unsupported command: ${1:-}" >&2
+  exit 2
+fi
+
+if [[ "${FM_MOCK_FAIL:-}" == "1" ]]; then
+  echo "fm mock: forced failure" >&2
+  exit 1
+fi
+
+image=""
+prev=""
+for arg in "$@"; do
+  if [[ "$prev" == "--image" ]]; then
+    image="$arg"
+  fi
+  prev="$arg"
+done
+
+base="$(basename "${image:-unknown}")"
+
+if [[ -n "${FM_MOCK_RESPONSE:-}" ]]; then
+  printf '%s\n' "$FM_MOCK_RESPONSE"
+  exit 0
+fi
+
+# Deterministic per-filename scores so sorting tests have a known order.
+case "$base" in
+  low.jpg|low.jpeg|low.png) echo "Rating: 10. Soft focus." ;;
+  mid.jpg|mid.jpeg|mid.png) echo "Rating: 30. Acceptable light." ;;
+  high.jpg|high.jpeg|high.png) echo "Rating: 45. Strong composition." ;;
+  noisy.jpg) echo "ISO 50, 3 faces, f/2.8, 24mm. No explicit rating label." ;;
+  labeled.jpg) echo "There are 3 people. Rating: 42. Sharp eyes." ;;
+  oor.jpg) echo "Rating: 99. Out of range on purpose." ;;
+  onlynum.jpg) echo "17" ;;
+  *) echo "Rating: 25. Default mock rating for ${base}." ;;
+esac

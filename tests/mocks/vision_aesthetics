@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Fake Vision aesthetics helper for Linux tests. Not Apple Vision.
+set -euo pipefail
+
+if [[ "${1:-}" == "--check" ]]; then
+  if [[ "${VISION_MOCK_UNAVAILABLE:-}" == "1" ]]; then
+    echo "vision mock unavailable" >&2
+    exit 1
+  fi
+  echo "available"
+  exit 0
+fi
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  echo "Usage: vision_aesthetics [--check] <image-path>"
+  exit 0
+fi
+
+img="${1:-}"
+if [[ -z "$img" ]]; then
+  echo "missing image path" >&2
+  exit 2
+fi
+
+if [[ "${VISION_MOCK_FAIL:-}" == "1" ]]; then
+  echo "vision mock: forced failure" >&2
+  exit 1
+fi
+
+base="$(basename "$img")"
+case "$base" in
+  low.jpg|low.jpeg|low.png) echo "SCORE=-0.400000 UTILITY=false" ;;
+  mid.jpg|mid.jpeg|mid.png) echo "SCORE=0.100000 UTILITY=false" ;;
+  high.jpg|high.jpeg|high.png) echo "SCORE=0.850000 UTILITY=false" ;;
+  util.jpg) echo "SCORE=0.200000 UTILITY=true" ;;
+  *) echo "SCORE=0.000000 UTILITY=false" ;;
+esac
